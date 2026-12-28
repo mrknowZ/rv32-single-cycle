@@ -43,9 +43,11 @@ Open `build/execution.html` for all 20 rising-edge samples. The **Signals** tab 
 
 The [top module](rtl/RISC_V_TOP.v) connects a 32-register file, a 32-bit ALU and two separate 4 KiB memories. Reads are combinational. The rising clock edge commits register and memory writes.
 
-![Logical 3D view of the single-cycle datapath](docs/datapath-3d.png)
+The schematic below comes from the [RISC-V Graphical Datapath Simulator](https://jesse-r-s-hines.github.io/RISC-V-Graphical-Datapath-Simulator/). It includes jump logic and additional branch conditions. In this core, only `BEQ` can redirect the PC, and writeback selects either the ALU result or the word read from RAM.
 
-[Download the 3D model](https://github.com/mrknowZ/rv32-single-cycle/raw/refs/heads/main/docs/datapath-3d.html) and open it in a browser. Drag to rotate or scroll to zoom. The model shows logical connections. The next-PC and writeback selectors are part of the top module.
+[![Reference schematic of a single-cycle RISC-V datapath, including the register file, ALU, memories and next-PC logic](docs/reference/datapath.png)](docs/reference/datapath.png)
+
+[Original schematic](https://github.com/jesse-r-s-hines/RISC-V-Graphical-Datapath-Simulator/blob/24e35781faed9cbb13390e4c3da24b6db3153085/assets/datapath.svg) | [Source and license](docs/reference/README.md)
 
 <details>
 <summary>Signal connections in this core</summary>
@@ -72,15 +74,6 @@ flowchart LR
     PC --> NEXT
     NEXT --> PC
 ```
-
-</details>
-
-<details>
-<summary>Compare with a wider RISC-V implementation</summary>
-
-![Single-cycle reference datapath with jump and branch controls](docs/reference/datapath.png)
-
-The [RISC-V Graphical Datapath Simulator](https://github.com/jesse-r-s-hines/RISC-V-Graphical-Datapath-Simulator) includes jump logic and additional branch conditions. This core selects between PC + 4 and the BEQ target. Only the ALU and data RAM feed writeback. [Diagram source and license](docs/reference/README.md)
 
 </details>
 
