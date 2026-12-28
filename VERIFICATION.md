@@ -1,12 +1,12 @@
 # Verification record
 
-## Can an incorrect store still produce a correct load?
+## Address aliasing in the original program
 
-Yes. The original program writes 15 to byte address 5 and reads from byte address 4. The archived memory discards both low address bits, so both operations select word 1. Checking only the loaded value would miss the problem.
+The original program writes 15 to byte address 5 and reads from byte address 4. The archived memory discards both low address bits, so both operations select word 1. Checking only the loaded value would miss the problem.
 
-The baseline simulation also shows a branch at PC 0x14 with displacement +4. Both outcomes lead to 0x18, where the first uninitialized instruction appears.
+The original BEQ at PC 0x14 has a displacement of +4. Taken and untaken branches both reach 0x18, so the trace cannot distinguish them. The demo now uses +8 and checks that x5 stays zero.
 
-| Observation | vivado-baseline | Reviewed program |
+| Observation | vivado-baseline | Current demo |
 | --- | --- | --- |
 | Store and load addresses | 5 and 4 | 4 and 4 |
 | Next PC after 0x14 | 0x18 regardless of equality | 0x1c on equality |
@@ -14,7 +14,7 @@ The baseline simulation also shows a branch at PC 0x14 with displacement +4. Bot
 
 ## Method and results
 
-Local simulation used Icarus Verilog 13.0 on Windows with Python 3.12.10. The testbench samples on falling edges after rising-edge writes. Four-state comparisons treat unknown results as failures. The 10 ns stimulus period is a simulation setting.
+Local simulation used Icarus Verilog 13.0 on Windows with Python 3.12.10. The testbench samples on falling edges after rising-edge writes. Four-state comparisons treat unknown results as failures. The testbench drives a 10 ns clock.
 
 | Directed check | Expected outcome | Result |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Local simulation used Icarus Verilog 13.0 on Windows with Python 3.12.10. The te
 | RAM boundary | Store and load at 4092 succeed, a load at 4096 preserves x13 | Pass |
 | Misaligned BEQ and bitwise AND | A +2 target falls through, AND with all ones preserves 0xfffff800 | Pass |
 
-Phase two replaces selected ROM words under reset. It deliberately reuses data from phase one. Phase three checks arithmetic and address boundaries using x9 from the demo. These tests cover specific operands and encodings. They do not establish exhaustive correctness.
+The phases share state. Phase two replaces ROM words under reset and reads the register and RAM values from phase one. Phase three uses x9 = -1 from the demo to check wraparound. Run all three phases together.
 
 ## Reproduce the baseline
 
