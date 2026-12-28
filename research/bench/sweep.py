@@ -28,7 +28,7 @@ if __name__ == "__main__":
     rows = []
     with TemporaryDirectory() as tmp:
         path = Path(tmp)
-        binaries = [compile_core(path,i) for i in range(3)]
+        binaries = [compile_core(path,i) for i in range(len(VARIANTS))]
         for k in range(65):
             for spread in (False, True):
                 program = case(k, spread)

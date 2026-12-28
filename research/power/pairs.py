@@ -1,4 +1,4 @@
-"""Compare gate energy on the two pipelines after running the baseline power flow."""
+"""Compare gate energy on the three pipelines after running the baseline power flow."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import csv
@@ -47,9 +47,13 @@ if __name__ == "__main__":
     with (BENCH/"sweep.csv").open() as src:
         rows = [r for r in csv.DictReader(src) if r["variant"] != "single"
                 and (int(r["adjacent_pairs"]) <= 16 or int(r["adjacent_pairs"]) % 16 == 0)]
+    expected = {(str(k), order, name) for k in [*range(17), 32, 48, 64]
+                for order in ("packed", "spread") for name in gate.NAMES[1:]}
+    if (len(rows) != len(expected) or
+            {(r["adjacent_pairs"], r["order"], r["variant"]) for r in rows} != expected):
+        raise ValueError("Run research/bench/sweep.py to refresh all four variants")
     with ThreadPoolExecutor(4) as pool:
         values = list(pool.map(estimate, rows))
-    assert len(values) == 80
     with (HERE/"sweep.csv").open("w", newline="") as dest:
         writer = csv.writer(dest, lineterminator="\n")
         writer.writerow(["pairs","order","variant","cycles","internal_mw","switching_mw",

@@ -28,7 +28,8 @@ jobs:
         run: |
           python3 research/bench/run.py
           git diff --exit-code -- research/bench/results.csv
-      - name: Check the paper's 390 dependency schedules and configurations
+      - name: Verify 520 adjacent and 136 distance-two simulations
         run: |
           python3 research/bench/sweep.py
-          git diff --exit-code -- research/bench/sweep.csv
+          python3 research/bench/distance.py
+          git diff --exit-code -- research/bench/sweep.csv research/bench/distance.csv

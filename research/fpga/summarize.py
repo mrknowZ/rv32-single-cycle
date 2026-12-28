@@ -7,7 +7,7 @@ from statistics import median
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-NAMES = ("single", "stall", "forward")
+NAMES = ("single", "stall", "forward", "selective")
 
 
 def collect():
@@ -37,6 +37,21 @@ def save(file, rows):
         writer.writerows(rows)
 
 
+def critical_paths():
+    """Extract final synchronous path endpoints and delays, excluding I/O paths."""
+    rows = []
+    for name in NAMES:
+        for seed in (1, 2, 3):
+            log = (ROOT / "build" / "ecp5" / name / f"route-{seed}.log").read_text(errors="replace")
+            path = log.rsplit("Critical path report for clock", 1)[1].split("Critical path report for cross-domain", 1)[0]
+            start = re.search(r"clk-to-q\s+[\d.]+\s+[\d.]+ Source (\S+)", path)[1]
+            end = re.search(r"setup\s+[\d.]+\s+[\d.]+ Source (\S+)", path)[1]
+            logic, routing = re.search(r"([\d.]+) ns logic, ([\d.]+) ns routing", path).groups()
+            rows.append(dict(variant=name, seed=seed, start=start, end=end,
+                             logic_ns=logic, routing_ns=routing))
+    return rows
+
+
 def combine(rows):
     out = []
     with (HERE.parent / "bench" / "results.csv").open() as f:
@@ -56,4 +71,5 @@ def combine(rows):
 if __name__ == "__main__":
     routes = collect()
     save("routes.csv", routes)
+    save("critical.csv", critical_paths())
     save("throughput.csv", combine(routes))

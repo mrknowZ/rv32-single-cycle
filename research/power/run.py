@@ -1,4 +1,4 @@
-"""Map the three cores, simulate the mapped gates and run OpenSTA."""
+"""Map the four cores, simulate the mapped gates and run OpenSTA."""
 from pathlib import Path
 import csv
 from hashlib import sha256
@@ -16,7 +16,7 @@ BUILD = ROOT / "build" / "power"
 LIB = BUILD / "cells.lib"
 URL = "https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/c5889f0f87da601430c87398f5d718815942ba60/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib"
 SHA = "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1"
-NAMES = ["single", "stall", "forward"]
+NAMES = ["single", "stall", "forward", "selective"]
 
 
 def run(cmd, log, cwd=ROOT):
@@ -85,7 +85,12 @@ def simulate():
 
 def benchmarks():
     with (HERE.parent / "bench" / "results.csv").open() as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    expected = {(case, name) for case in ("chain", "independent", "frame_sad", "smooth3")
+                for name in NAMES}
+    if len(rows) != len(expected) or {(r["workload"], r["variant"]) for r in rows} != expected:
+        raise ValueError("Run research/bench/run.py to refresh all four variants")
+    return rows
 
 
 def normalize(folder, cycles):

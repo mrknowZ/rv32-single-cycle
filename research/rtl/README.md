@@ -1,12 +1,13 @@
 # RV32I core interface
 
-[rv32_core.sv](rv32_core.sv) contains the top module and a shared combinational execution unit. Set the integer parameter `VARIANT` at elaboration. The three supported values use the same ports, instruction encodings and memory protocol.
+[rv32_core.sv](rv32_core.sv) contains the top module and a shared combinational execution unit. Set the integer parameter `VARIANT` at elaboration. The four supported values use the same ports, instruction encodings and memory protocol.
 
 | VARIANT | Organization | First retirement after reset release |
 | --- | --- | --- |
 | 0 | Single cycle | Edge 1 |
 | 1 | Five stages, register interlocks | Edge 5 |
-| 2 | Five stages, interlocks and forwarding | Edge 5 |
+| 2 | Five stages, MEM and WB forwarding to EX | Edge 5 |
+| 3 | Five stages, selective MEM forwarding to EX | Edge 5 |
 
 The first edge is the first rising edge with `reset=0`. This assumes the first instruction completes normally.
 
@@ -28,16 +29,21 @@ For example, `SH` at address 6 selects word 1 and asserts `dmem_wstrb=1100`. A f
 
 ## Pipeline dependencies
 
-The five stages are fetch (IF), decode and register read (ID), execute (EX), memory (MEM), and writeback (WB). Both pipelines let ID read a value written in WB on the same edge. The table counts extra cycles for an isolated dependency with no intervening instructions.
+The five stages are fetch (IF), decode and register read (ID), execute (EX), memory (MEM), and writeback (WB). All three pipelines let ID read a value written in WB on the same edge. The table gives extra cycles for isolated dependencies and control transfers. A distance of two means one independent instruction separates the producer and consumer.
 
-| Situation | Variant 1 | Variant 2 |
-| --- | ---: | ---: |
-| ALU result used by the next instruction | 2 | 0 |
-| Load result used by the next instruction | 2 | 1 |
-| Taken branch or jump | 2 | 2 |
-| Untaken branch with operands ready | 0 | 0 |
+| Situation | Interlocked (1) | Full (2) | Selective (3) |
+| --- | ---: | ---: | ---: |
+| ALU result used by the next instruction | 2 | 0 | 0 |
+| Load result used by the next instruction | 2 | 1 | 2 |
+| ALU or load result used at distance two | 1 | 0 | 1 |
+| Taken branch or jump with operands ready | 2 | 2 | 2 |
+| Untaken branch with operands ready | 0 | 0 | 0 |
 
-A data stall holds the fetch PC and IF/ID register, then inserts a bubble into EX. Only actual source operands participate. Writes to x0 never create a dependency. Variant 2 forwards to both EX operands, including branch comparisons, JALR bases and store data. A matching MEM result takes priority over WB. A load first becomes available in WB.
+A data stall holds the fetch PC and IF/ID register, then inserts a bubble into EX. Only actual source operands participate. Writes to x0 never create a dependency. Variants 2 and 3 forward non-load MEM results to either EX operand, including branch comparisons, JALR bases and store data. Variant 2 also forwards WB results to EX. A matching MEM result takes priority over WB. A load first becomes available in WB.
+
+Variant 3 removes both WB-to-EX paths. If a source depends on an instruction currently in MEM, decode waits for WB unless a younger instruction in EX overwrites the same register. This priority lets consecutive increments of the same register run without bubbles. A load in EX always stalls its immediate consumer until decode can read the result in WB.
+
+Dependencies on different registers can interact. For example, in `addi x1,x0,1`, `addi x2,x0,2`, `add x3,x1,x2`, variant 3 stalls once for x1. During that stall the producer of x2 advances to MEM. Decode must wait one more cycle for x2, giving two stalls in total.
 
 EX resolves a taken branch or jump and discards both younger instructions. FENCE requires no additional delay because the memory interface completes every access in order with no outstanding requests.
 

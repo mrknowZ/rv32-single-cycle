@@ -1,4 +1,4 @@
-"""Rebuild all three cores, check their runs, and write results.csv."""
+"""Rebuild all four cores, check their runs, and write results.csv."""
 import argparse
 import csv
 from hashlib import sha256
@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from workloads import workloads
 
 HERE = Path(__file__).resolve().parent
-VARIANTS = ("single", "stall", "forward")
+VARIANTS = ("single", "stall", "forward", "selective")
 EBREAK = 0x00100073
 
 

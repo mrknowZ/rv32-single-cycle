@@ -1,103 +1,75 @@
 # Configurable RV32I processor
 
-The [SystemVerilog core](research/rtl/rv32_core.sv) runs the same program in three configurations. Set `VARIANT` to 0 for single-cycle execution, 1 for a five-stage pipeline that stalls on dependencies, or 2 for a five-stage pipeline with forwarding.
+[Read the IEEE-format preprint](paper/main.pdf) · [Reproduce the experiments](paper/README.md) · [Prior work](paper/novelty.md) · [Core interface](research/rtl/README.md)
 
-[Performance study](research/README.md) | [Core interface](research/rtl/README.md) | [ISA tests](research/tests/README.md) | [Power method](research/power/README.md) | [FPGA setup](research/fpga/README.md)
+The [SystemVerilog core](research/rtl/rv32_core.sv) runs in four configurations. Set `VARIANT` to 0 for single-cycle, 1 for interlocked, 2 for full forwarding or 3 for selective forwarding. The selective pipeline forwards non-load results from MEM to EX. It keeps writeback visible in decode and removes the writeback-to-execute path.
 
-[**Read the IEEE-format preprint**](paper/main.pdf) · [Reproduce the experiments](paper/README.md) · [Prior work](paper/novelty.md)
-
-In a controlled sequence of 128 increments, forwarding first reduces projected runtime at 13 adjacent dependent pairs using median ECP5 clock estimates. The threshold ranges from 10 to 15 across the observed clock combinations. At a shared 40 MHz, one pair is enough.
-
-## Estimated core power at 10 MHz
-
-These estimates use [OpenSTA and Nangate45 standard cells](research/power/README.md) at 1.10 V and 25 °C. They include the core and register file. External memories, routed wires, clock distribution and board power are excluded. The ECP5 results below use a different implementation.
-
-| Workload at 10 MHz | Single-cycle | Interlocked | Forwarding |
-| --- | ---: | ---: | ---: |
-| Dependent additions | 0.352 mW | 0.437 mW | 0.444 mW |
-| Interleaved additions | 0.361 mW | 0.483 mW | 0.491 mW |
-| Frame differences | 0.387 mW | 0.485 mW | 0.529 mW |
-| Three-tap filter | 0.375 mW | 0.466 mW | 0.505 mW |
-| Equal-weight mean | 0.369 mW | 0.468 mW | 0.493 mW |
-
-On the three-tap filter, forwarding raises average core power from **0.466 to 0.505 mW** compared with the interlocked pipeline. It also cuts execution from 1,733 to 900 cycles. The resulting energy per output falls **44%**, from 1.261 to 0.711 nJ. The single-cycle core uses the least energy on all four workloads at this clock.
-
-![Core power and energy per item for all three designs and four workloads](research/power/comparison.svg)
-
-<details>
-<summary>All 12 power estimates, with internal, switching and leakage components</summary>
-
-Power columns are in mW. An item is one increment, pixel pair or filter output. Totals use unrounded values. [Download CSV](research/power/results.csv)
-
-| Workload | Core | Internal | Switching | Leakage | Total | nJ/item |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Dependent adds | Single-cycle | 0.0764 | 0.0037 | 0.2716 | 0.3517 | 0.0396 |
-| Dependent adds | Interlocked | 0.1069 | 0.0064 | 0.3236 | 0.4368 | 0.1379 |
-| Dependent adds | Forwarding | 0.1096 | 0.0048 | 0.3300 | 0.4443 | 0.0514 |
-| Interleaved adds | Single-cycle | 0.0818 | 0.0075 | 0.2720 | 0.3613 | 0.0406 |
-| Interleaved adds | Interlocked | 0.1452 | 0.0156 | 0.3223 | 0.4832 | 0.0559 |
-| Interleaved adds | Forwarding | 0.1445 | 0.0159 | 0.3308 | 0.4911 | 0.0568 |
-| Frame differences | Single-cycle | 0.0929 | 0.0215 | 0.2729 | 0.3874 | 0.2917 |
-| Frame differences | Interlocked | 0.1425 | 0.0201 | 0.3224 | 0.4849 | 0.8517 |
-| Frame differences | Forwarding | 0.1708 | 0.0293 | 0.3293 | 0.5294 | 0.6154 |
-| Three-tap filter | Single-cycle | 0.0855 | 0.0157 | 0.2740 | 0.3752 | 0.4139 |
-| Three-tap filter | Interlocked | 0.1277 | 0.0145 | 0.3235 | 0.4656 | 1.2609 |
-| Three-tap filter | Forwarding | 0.1515 | 0.0235 | 0.3302 | 0.5053 | 0.7105 |
-
-</details>
+**Full forwarding led on three workloads.** Interlocking led on interleaved additions. Removing a bypass increased the mapped design by 95 LUT4s and lowered the median clock from 55.26 to 50.22 MHz.
 
 ## ECP5 timing and resources
 
-The figures cover the core, loader and two 1 KiB memory banks on an ECP5-25F. The clock values are post-route estimates across three placement seeds. Both pipelines met the 40 MHz target. The single-cycle design missed it and used distributed RAM for data storage. [Per-seed reports](research/fpga/routes.csv)
+| Metric | Single-cycle | Interlocked | Full | Selective |
+| --- | ---: | ---: | ---: | ---: |
+| Median clock (MHz) | 29.59 | 59.16 | 55.26 | 50.22 |
+| LUT4s | 5483 | 3403 | 3515 | 3610 |
+| Flip-flops | 1127 | 1420 | 1420 | 1420 |
+| 18 kbit RAM blocks | 1 | 2 | 2 | 2 |
 
-| Metric | Single-cycle | Interlocked pipeline | Forwarding pipeline |
-| --- | ---: | ---: | ---: |
-| Median routed Fmax (MHz) | 28.90 | 62.81 | 53.87 |
-| Range across seeds (MHz) | 28.57 to 30.06 | 61.76 to 64.06 | 53.27 to 54.96 |
-| LUT4 count before packing | 5,627 | 3,453 | 3,535 |
-| Flip-flops | 1,127 | 1,420 | 1,420 |
-| 18 kbit RAM blocks | 1 | 2 | 2 |
-| FPGA power | Unmeasured | Unmeasured | Unmeasured |
+The [twelve placements](research/fpga/routes.csv) used a 40 MHz target, three seeds per design and the same loader and two 1 KiB memory banks. All three pipelines met the target. The single-cycle core missed it and used distributed RAM for data. The [critical paths](research/fpga/critical.csv) of all three selective placements end at a clock enable on the execute operand A register. These internal clock estimates exclude board timing.
 
-## Workload results
+## Four workloads
 
-The interlocked pipeline has the highest estimated clock. It leads on interleaved additions, where both pipelines take 148 cycles. Forwarding leads on the other three workloads. On frame differences, it cuts stalls from 444 to 64.
+![Cycles, projected ECP5 time and estimated Nangate45 core energy for four designs](paper/figures/workloads.png)
 
-| Workload | Core | Retired | Cycles | Stalls | IPC | Est. µs | Est. M items/s |
+Time and throughput use each design's median routed clock. Power and energy come from a separate Nangate45 core model at 10 MHz, 1.10 V and 25 °C. An item is an increment, pixel pair or filter output. The power model excludes memory, clock distribution and routed wires.
+
+| Workload | Core | Cycles | Stalls | Time (µs) | M items/s | Power (mW) | nJ/item |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dependent adds | Single-cycle | 144 | 144 | 0 | 1.000 | 4.98 | 25.69 |
-| Dependent adds | Interlocked | 144 | 404 | 256 | 0.356 | 6.43 | 19.90 |
-| Dependent adds | Forwarding | 144 | 148 | 0 | 0.973 | 2.75 | 46.59 |
-| Interleaved adds | Single-cycle | 144 | 144 | 0 | 1.000 | 4.98 | 25.69 |
-| Interleaved adds | Interlocked | 144 | 148 | 0 | 0.973 | 2.36 | 54.32 |
-| Interleaved adds | Forwarding | 144 | 148 | 0 | 0.973 | 2.75 | 46.59 |
-| Frame differences | Single-cycle | 482 | 482 | 0 | 1.000 | 16.68 | 3.84 |
-| Frame differences | Interlocked | 482 | 1124 | 444 | 0.429 | 17.90 | 3.58 |
-| Frame differences | Forwarding | 482 | 744 | 64 | 0.648 | 13.81 | 4.63 |
-| Three-tap filter | Single-cycle | 706 | 706 | 0 | 1.000 | 24.43 | 2.62 |
-| Three-tap filter | Interlocked | 706 | 1733 | 897 | 0.407 | 27.59 | 2.32 |
-| Three-tap filter | Forwarding | 706 | 900 | 64 | 0.784 | 16.71 | 3.83 |
+| Dependent adds | Single-cycle | 144 | 0 | 4.87 | 26.30 | 0.3487 | 0.0392 |
+| Dependent adds | Interlocked | 404 | 256 | 6.83 | 18.75 | 0.4356 | 0.1375 |
+| Dependent adds | Full | 148 | 0 | 2.68 | 47.79 | 0.4449 | 0.0514 |
+| Dependent adds | Selective | 148 | 0 | 2.95 | 43.44 | 0.4397 | 0.0508 |
+| Interleaved adds | Single-cycle | 144 | 0 | 4.87 | 26.30 | 0.3595 | 0.0404 |
+| Interleaved adds | Interlocked | 148 | 0 | 2.50 | 51.17 | 0.4911 | 0.0568 |
+| Interleaved adds | Full | 148 | 0 | 2.68 | 47.79 | 0.4922 | 0.0569 |
+| Interleaved adds | Selective | 148 | 0 | 2.95 | 43.44 | 0.5000 | 0.0578 |
+| Frame differences | Single-cycle | 482 | 0 | 16.29 | 3.93 | 0.3839 | 0.2891 |
+| Frame differences | Interlocked | 1124 | 444 | 19.00 | 3.37 | 0.4878 | 0.8566 |
+| Frame differences | Full | 744 | 64 | 13.46 | 4.75 | 0.5379 | 0.6253 |
+| Frame differences | Selective | 838 | 158 | 16.69 | 3.84 | 0.5165 | 0.6763 |
+| Three-tap filter | Single-cycle | 706 | 0 | 23.86 | 2.68 | 0.3712 | 0.4094 |
+| Three-tap filter | Interlocked | 1733 | 897 | 29.29 | 2.19 | 0.4667 | 1.2639 |
+| Three-tap filter | Full | 900 | 64 | 16.29 | 3.93 | 0.5092 | 0.7161 |
+| Three-tap filter | Selective | 965 | 129 | 19.21 | 3.33 | 0.4993 | 0.7528 |
 
-The testbench counts cycles from reset release to the last retirement. Estimated time and throughput use each design’s median ECP5 clock. The [cycle counts and memory signatures](research/bench/results.csv) and [throughput calculations](research/fpga/throughput.csv) include all four workloads. Compare throughput within each workload.
+[RTL counts](research/bench/results.csv) · [Projected throughput](research/fpga/throughput.csv) · [Internal, switching and leakage power](research/power/results.csv)
+
+## When does selective forwarding help?
+
+On dependent additions, both forwarding designs remove all 256 stalls. Selective forwarding uses 1.2% less estimated energy per increment. On the filter it removes 768 of the interlocked design's 897 stalls. The remaining 129 stalls include 65 that full forwarding avoids. Selective forwarding draws 2.0% less estimated filter power than full forwarding, yet uses 5.1% more energy per output.
+
+![Power and energy per item for the four designs](research/power/comparison.svg)
+
+## Dependency spacing
+
+The [adjacent sweep](research/bench/sweep.csv) keeps 128 increments and their outputs fixed. The interlocked pipeline takes 148 + 2k cycles for k adjacent dependent pairs. Both forwarding pipelines take 148. At the median clocks, full forwarding first beats interlocking at six pairs and selective forwarding at 14. At a common 40 MHz either wins with one pair.
+
+![Time and energy savings against interlocking and the effect of sharing stalls](paper/figures/crossover.png)
+
+The [distance-two sweep](research/bench/distance.csv) puts another instruction between each producer and consumer. With 32 such dependencies, the selective and interlocked pipelines each take 164 cycles if two consumers can share a wait and 180 if their waits are separate. Full forwarding takes 148 and single-cycle takes 144 in both cases.
 
 ## Verification and reproduction
 
-All three variants passed 16 programs each, covering 40 RV32I instructions, 637 retirements, 230 store bytes and 16 traps per variant. The gate simulations also matched the [RTL benchmarks](research/bench/README.md) on cycles, retirement count and final memory for all 12 runs. These tests do not certify ISA compliance.
-
-With Python 3.12 and Icarus Verilog on PATH, run the following from the repository root.
+Each variant passed 16 programs covering the 40 base instructions, plus eight directed timing probes. Each of the 16 kernel runs checks retirement and the complete data memory. The two RTL sweeps add 520 and 136 runs. The [power flow](research/power/README.md) checks 16 mapped kernel runs and 120 mapped schedules. These simulations do not establish ISA certification or physical power consumption.
 
 ```sh
 python research/tests/run.py
 python research/bench/run.py
+python research/bench/sweep.py
+python research/bench/distance.py
 ```
 
-The [power experiment](research/power/README.md) requires Yosys, Icarus and OpenSTA. The [ECP5 study](research/fpga/README.md) uses Yosys and nextpnr. Run the two flows separately.
-
-```sh
-python research/power/run.py
-python research/fpga/route.py --jobs 3
-python research/fpga/summarize.py
-```
+See the [ISA tests](research/tests/README.md), [workload definitions](research/bench/README.md), [FPGA setup](research/fpga/README.md) and [full reproduction instructions](paper/README.md). All designs were remapped for this revision. Earlier clock and power estimates belong to the [three-core revision](https://github.com/mrknowZ/rv32-single-cycle/tree/af751d13dc577167b5f7b96859fba0563307e0b9).
 
 ## Original eight-instruction core
 

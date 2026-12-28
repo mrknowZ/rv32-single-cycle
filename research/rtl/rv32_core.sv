@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 `default_nettype none
 
-// VARIANT selects 0: single cycle, 1: interlocked pipeline, 2: forwarding pipeline.
+// VARIANT selects 0: single cycle, 1: interlocked pipeline,
+// 2: MEM and WB forwarding to EX, 3: MEM-only forwarding to EX.
 // Harvard memory ports are byte addressed. Both read the containing 32-bit word
 // combinationally. Writes use little-endian byte enables on the rising edge.
 module rv32_core #(
@@ -20,6 +21,7 @@ module rv32_core #(
 );
     localparam PIPE = (VARIANT != 0);
     localparam FWD = (VARIANT == 2);
+    localparam SELECTIVE = (VARIANT == 3);
     localparam [6:0] OP_REG = 7'h33, OP_IMM = 7'h13, LOAD = 7'h03,
                      STORE = 7'h23, BRANCH = 7'h63, JALR = 7'h67;
 
@@ -46,7 +48,7 @@ module rv32_core #(
     wire uses_b = id_op == OP_REG || id_op == STORE || id_op == BRANCH;
     wire uses_a = uses_b || id_op == OP_IMM || id_op == LOAD || id_op == JALR;
 
-    // Both pipelines expose a same-cycle WB write to the decode read ports.
+    // All pipelines expose a same-cycle WB write to the decode read ports.
     wire wb_writes = PIPE && wb_valid && !wb_fault && wb_rd != 0;
     wire [31:0] read_a = wb_writes && rs1 == wb_rd ? wb_result : regs[rs1];
     wire [31:0] read_b = wb_writes && rs2 == wb_rd ? wb_result : regs[rs2];
@@ -61,10 +63,10 @@ module rv32_core #(
 
     // A newer producer in MEM takes precedence over a matching WB write.
     wire [31:0] a = !PIPE ? read_a :
-                    FWD && can_forward && x_rs1 == mem_rd ? mem_result :
+                    (FWD || SELECTIVE) && can_forward && x_rs1 == mem_rd ? mem_result :
                     FWD && wb_writes && x_rs1 == wb_rd ? wb_result : ex_a;
     wire [31:0] b = !PIPE ? read_b :
-                    FWD && can_forward && x_rs2 == mem_rd ? mem_result :
+                    (FWD || SELECTIVE) && can_forward && x_rs2 == mem_rd ? mem_result :
                     FWD && wb_writes && x_rs2 == wb_rd ? wb_result : ex_b;
 
     wire [31:0] x_result, target;
@@ -81,8 +83,14 @@ module rv32_core #(
                   ((uses_a && rs1 == x_rd) || (uses_b && rs2 == x_rd));
     wire dep_mem = mem_writes &&
                    ((uses_a && rs1 == mem_rd) || (uses_b && rs2 == mem_rd));
-    wire stall = id_valid && (FWD ? (dep_ex && ex_insn[6:0] == LOAD)
-                                   : (dep_ex || dep_mem));
+    // With no WB-to-EX bypass, a producer now in MEM must reach WB
+    // before decode can issue. Ignore an older MEM write superseded by
+    // EX on the same register. An EX load always holds its consumer.
+    wire load_use = dep_ex && ex_insn[6:0] == LOAD;
+    wire wait_mem = dep_mem && !(ex_valid && x_rd == mem_rd);
+    wire stall = id_valid && (FWD ? load_use :
+                              SELECTIVE ? (load_use || wait_mem) :
+                              (dep_ex || dep_mem));
 
     // MEM handles byte lanes. A load's value reaches the forwarding network
     // from WB, never through the combinational memory-to-EX path.

@@ -1,4 +1,4 @@
-"""Synthesize and route three configurations on the same ECP5."""
+"""Synthesize and route four configurations on the same ECP5."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -8,7 +8,7 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "build" / "ecp5"
-NAMES = ["single", "stall", "forward"]
+NAMES = ["single", "stall", "forward", "selective"]
 
 
 def run(tool, args, log):
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--reuse-netlist", action="store_true", help="reuse an existing netlist for new seeds only")
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    parser.add_argument("--variants", type=int, nargs="+", default=[0, 1, 2])
+    parser.add_argument("--variants", type=int, nargs="+", default=[0, 1, 2, 3])
     args = parser.parse_args()
     with ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(implement, args.variants))

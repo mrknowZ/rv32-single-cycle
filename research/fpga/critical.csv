@@ -1,0 +1,13 @@
+variant,seed,start,end,logic_ns,routing_ns
+single,1,code.0.0.DOB3,core.regs[27]_TRELLIS_FF_Q_14.M,12.60,20.14
+single,2,code.0.0.DOB2,core.regs[27]_TRELLIS_FF_Q_3.M,11.63,22.16
+single,3,code.0.0.DOB3,core.regs[31]_TRELLIS_FF_Q_8.M,11.09,23.10
+stall,1,core.execute.op_TRELLIS_FF_Q_2.Q,core.execute.signed_a_TRELLIS_FF_Q_31.CE,5.40,11.27
+stall,2,core.execute.op_TRELLIS_FF_Q_2.Q,core.execute.signed_a_TRELLIS_FF_Q_28.CE,5.82,11.46
+stall,3,core.execute.op_TRELLIS_FF_Q.Q,core.execute.signed_a_TRELLIS_FF_Q_7.CE,5.40,11.50
+forward,1,core.execute.imm_u_TRELLIS_FF_Q_8.Q,core.ex_b_TRELLIS_FF_Q_10.CE,5.64,12.80
+forward,2,core.wb_rd_TRELLIS_FF_Q.Q,core.pc_TRELLIS_FF_Q.CE,6.99,10.14
+forward,3,core.wb_rd_TRELLIS_FF_Q_1.Q,code.0.0.CEB,6.85,11.25
+selective,1,core.m_insn_TRELLIS_FF_Q_7.Q,core.ex_a_TRELLIS_FF_Q_9.CE,6.98,13.35
+selective,2,core.mem_rd_TRELLIS_FF_Q.Q,core.ex_a_TRELLIS_FF_Q_25.CE,6.50,13.41
+selective,3,core.mem_rd_TRELLIS_FF_Q_4.Q,core.ex_a_TRELLIS_FF_Q_2.CE,6.42,12.53

@@ -38,9 +38,11 @@ module isa_tb #(parameter VARIANT = 0);
                         $display("S %h %h", {dmem_addr[31:2], lane[1:0]}, dmem_wdata[lane*8 +: 8]);
                     end
             end
-            if (retire_valid)
+            if (retire_valid) begin
+                $display("C %0d", cycles + 1);
                 $display("R %h %h %h %h", retire_pc, retire_insn, retire_rd,
                          retire_rd == 0 ? 32'b0 : retire_data);
+            end
             if (trap) begin
                 if (retire_valid) $fatal(1, "Trapping instruction retired");
                 $display("T %h %h %h", retire_pc, retire_insn, trap_cause);

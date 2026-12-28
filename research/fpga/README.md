@@ -19,7 +19,8 @@ The raw logs and timing reports go to `build/ecp5/<variant>/`. The summary uses 
 
 ## Interpreting the tables
 
-- [routes.csv](routes.csv) records all nine placements. LUT4 is nextpnr's total before packing, including carry and distributed RAM. The packed combinational cell count is a separate metric. FF and block RAM counts use the final utilization report.
+- [critical.csv](critical.csv) gives the final internal path endpoints, logic and routing delays for each placement. Delays are rounded to 0.01 ns in nextpnr logs.
+- [routes.csv](routes.csv) records all twelve placements. LUT4 is nextpnr's total before packing, including carry and distributed RAM. The packed combinational cell count is a separate metric. FF and block RAM counts use the final utilization report.
 - [throughput.csv](throughput.csv) combines the median clock estimate with [RTL cycle counts](../bench/results.csv). Estimated microseconds equal cycles divided by MHz. Estimated millions of items per second equal items times MHz divided by cycles. The two addition kernels count increments, frame SAD counts pixel pairs and the filter counts output samples.
 - A run starts after loading both banks and ends at the last retirement. The 512 loader edges and the final EBREAK trap are excluded. Each design runs at its own estimated clock for the projections. At a common clock, compare the raw cycle counts instead.
 

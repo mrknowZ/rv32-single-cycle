@@ -158,7 +158,26 @@ def programs():
     yield "seed-0x32", seq + [stop, poison]
 
 
-def run(binary, case, insns):
+def timing_probes():
+    """Last instruction consumes a result. Delays are extra cycles before it retires."""
+    first = ("ADDI", 1, 0, 7)
+    other = ("ADDI", 2, 0, 4)
+    read = ("ADDI", 3, 1, 2)
+    load = ("LW", 1, 0, 0)  # zero, distinct from the previous write to x1
+    # Delay order: single, interlocked, full bypass, MEM-only bypass.
+    yield "adjacent", [first, read], (0, 2, 0, 0)
+    yield "distance-two", [first, other, read], (0, 1, 0, 1)
+    yield "load-use", [first, load, read], (0, 2, 1, 2)
+    yield "load-gap", [first, load, other, read], (0, 1, 0, 1)
+    yield "shadowed-load", [load, first, read], (0, 2, 0, 0)
+    # A wait for one source moves the other producer from EX to MEM.
+    yield "two-sources", [first, other, ("SUB", 3, 1, 2)], (0, 2, 0, 2)
+    yield "store-data", [first, ("SW", 1, 0, 8)], (0, 2, 0, 0)
+    # Stale x1 would take the branch and skip EBREAK.
+    yield "branch-input", [first, ("BEQ", 1, 0, 8)], (0, 2, 0, 0)
+
+
+def run(binary, case, insns, expected_cycles=None):
     events, stores, seen = reference(insns)
     image = "".join(f"{encode(*i):08x}\n" for i in insns) + "@3ff\n00000000\n"
     (binary.parent / "program.mem").write_text(image, encoding="ascii")
@@ -166,8 +185,10 @@ def run(binary, case, insns):
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
     if result.returncode:
         raise RuntimeError(f"{case}\n{result.stdout[-1000:]}")
-    observed, writes = [], []
+    observed, writes, cycles = [], [], []
     for line in result.stdout.splitlines():
+        if line.startswith("C "):
+            cycles.append(int(line.split()[1]))
         if line.startswith(("R ", "T ", "S ")):
             kind, *fields = line.split()
             record = (kind, *(int(f, 16) for f in fields))
@@ -176,12 +197,14 @@ def run(binary, case, insns):
         for n, (want, got) in enumerate(zip_longest(expected, actual)):
             if want != got:
                 raise AssertionError(f"{binary.name} {case} entry {n}: expected {want}, got {got}")
+    if expected_cycles is not None and cycles != expected_cycles:
+        raise AssertionError(f"{binary.name} {case}: cycles {cycles}, expected {expected_cycles}")
     return seen, len(events) - 1, len(stores)
 
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
-        for variant in range(3):
+        for variant in range(4):
             binary = Path(tmp).resolve() / f"variant{variant}.vvp"
             subprocess.run(["iverilog", "-g2012", "-s", "isa_tb", f"-Pisa_tb.VARIANT={variant}",
                             "-o", binary, *sorted((HERE.parent / "rtl").glob("*.sv")),
@@ -200,6 +223,12 @@ def main():
             assert len(ISA) == 40 and ISA <= covered, ISA - covered
             print(f"PASS variant {variant}: {count} programs, 40 RV32I mnemonics, "
                   f"{retires} retirements, {writes} store bytes, {count} traps")
+            for n, (name, instructions, delays) in enumerate(timing_probes(), 1):
+                fill = 4 if variant else 0
+                expected = [fill + i + 1 for i in range(len(instructions))]
+                expected[-1] += delays[variant]
+                run(binary, name, instructions + [("EBREAK",)], expected)
+            print(f"PASS variant {variant}: {n} dependency timing probes")
 
 
 if __name__ == "__main__":
