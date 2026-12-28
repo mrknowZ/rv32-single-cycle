@@ -4,6 +4,18 @@ A 32-bit Verilog core for studying instruction decode, memory addressing and bra
 
 [Datapath](rtl/RISC_V_TOP.v) · [Demo program](instructions.mem) · [Self-checking testbench](tb/core_tb.sv) · [Experiment notes](VERIFICATION.md)
 
+## Simulation screenshots
+
+These browser screenshots come from the [offline trace viewer](viewer.py) using an Icarus Verilog run of the [demo program](instructions.mem). Each column in the signal view represents one rising-edge sample. The full VCD records transitions between samples.
+
+At 55 ns the processor stores a word at byte address 4. At 65 ns the load writes `0x0000000f` to x4. At 75 ns the branch compares x4 with x1 and selects `0x1c`, skipping the instruction at `0x18`.
+
+![Rising-edge control signals with the store, load and taken branch on consecutive cycles](docs/signals.png)
+
+The trace shows the same sequence as register writes and PC changes. At 125 ns the second comparison is unequal, so execution advances from `0x2c` to `0x30`.
+
+![Icarus simulation trace with the branch at 75 ns and the loop at 145 ns highlighted](docs/execution.png)
+
 ## Reproduce the experiment
 
 Install Python 3.9+ and Icarus Verilog with both `iverilog` and `vvp` on your path. Run these commands from the repository root.
@@ -11,9 +23,14 @@ Install Python 3.9+ and Icarus Verilog with both `iverilog` and `vvp` on your pa
 ```sh
 python simulate.py
 python simulate.py --trace
+python simulate.py --waves
 ```
 
-The first command exits with an error on a failed check. The second prints the PC, instruction, ALU result and zero flag. In the trace, look for the jump from `0x14` to `0x1c`. The load recovered the value stored by the preceding instruction, so the equal comparison skips a write to x5.
+The default command runs three self-checking test phases. Use `--trace` for the PC, instruction, ALU result and next PC. Use `--waves` to regenerate the screenshots' source views locally.
+
+- Open `build/execution.html` in a browser and select **Signals** to switch views. The table includes all 20 samples. The signal view shows the first 13 through the first self-branch.
+- Inspect `build/core.vcd` in GTKWave for full event timing or import `build/trace.csv` into a data analysis tool.
+- The [simulation workflow](https://github.com/mrknowZ/rv32-single-cycle/actions/workflows/simulation.yml) runs the regression and generates both views on pushes and pull requests.
 
 ## Datapath
 

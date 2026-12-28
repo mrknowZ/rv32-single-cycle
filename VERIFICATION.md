@@ -24,8 +24,11 @@ Local simulation used Icarus Verilog 13.0 on Windows with Python 3.12.10. The te
 | Reset and x0 | Writes inhibited during reset, x0 stays zero | Pass |
 | Invalid data addresses | Misaligned accesses and an out-of-range store preserve state | Pass |
 | Unsupported XOR, MUL, SB and BNE | No unintended register, memory or control-flow change | Pass |
+| Signed immediate extremes and wraparound | -2048 and 2047 sign-extend correctly, adding one to 0xffffffff gives zero | Pass |
+| RAM boundary | Store and load at 4092 succeed, a load at 4096 preserves x13 | Pass |
+| Misaligned BEQ and bitwise AND | A +2 target falls through, AND with all ones preserves 0xfffff800 | Pass |
 
-Phase two replaces selected ROM words under reset. It deliberately reuses data from phase one. These tests cover specific operands and encodings. They do not establish exhaustive correctness.
+Phase two replaces selected ROM words under reset. It deliberately reuses data from phase one. Phase three checks arithmetic and address boundaries using x9 from the demo. These tests cover specific operands and encodings. They do not establish exhaustive correctness.
 
 ## Reproduce the baseline
 

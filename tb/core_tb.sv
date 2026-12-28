@@ -75,6 +75,35 @@ module core_tb;
         step(28);
         step(24);
         $display("PASS: reset, invalid accesses, unsupported encodings and backward branch");
+        reset = 1;
+        step(0);
+        dut.inst_mem.mem[0] = 32'h80000513; // addi x10,x0,-2048
+        dut.inst_mem.mem[1] = 32'h7ff00593; // addi x11,x0,2047
+        dut.inst_mem.mem[2] = 32'h00b58633; // add x12,x11,x11
+        dut.inst_mem.mem[3] = 32'hfea62f23; // sw x10,-2(x12) -> 4092
+        dut.inst_mem.mem[4] = 32'hffe62683; // lw x13,-2(x12)
+        dut.inst_mem.mem[5] = 32'h00262683; // lw x13,2(x12) -> 4096
+        dut.inst_mem.mem[6] = 32'h00000163; // beq x0,x0,+2
+        dut.inst_mem.mem[7] = 32'h00148713; // addi x14,x9,1
+        dut.inst_mem.mem[8] = 32'h009577b3; // and x15,x10,x9
+        reset = 0;
+        step(4);
+        check(dut.reg_f.registers[10], 32'hfffff800, "minimum I immediate");
+        step(8);
+        check(dut.reg_f.registers[11], 2047, "maximum I immediate");
+        step(12);
+        step(16);
+        check(dut.d_mem.d_mem[1023], 32'hfffff800, "last word store");
+        step(20);
+        check(dut.reg_f.registers[13], 32'hfffff800, "negative offset load");
+        step(24);
+        check(dut.reg_f.registers[13], 32'hfffff800, "out-of-range load");
+        step(28);
+        step(32);
+        check(dut.reg_f.registers[14], 0, "32-bit wraparound");
+        step(36);
+        check(dut.reg_f.registers[15], 32'hfffff800, "nonzero AND");
+        $display("PASS: signed immediates, memory boundaries, branch alignment and wraparound");
         $finish;
     end
 endmodule

@@ -1,0 +1,23 @@
+name: RTL simulation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  icarus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Check processor state
+        run: python3 simulate.py
+      - name: Generate simulation traces
+        run: |
+          python3 simulate.py --waves
+          test -s build/core.vcd
+          test -s build/signals.html
+          test -s build/execution.html
+          test "$(wc -l < build/trace.csv)" -eq 21
