@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RV32 • Single-cycle datapath</title>
+<style>
+body{margin:0;background:#081322;color:#e3f3ff;font-family:Segoe UI,Arial,sans-serif}
+canvas{width:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+footer{padding:16px 5%;font-size:18px;color:#c2d3e6}
+button{padding:9px 15px;margin-right:10px;background:#193249;color:white;border:1px solid #476579;border-radius:6px}
+</style>
+<canvas width="1800" height="1040" aria-label="Rotatable circuit diagram of the RV32 single-cycle core"></canvas>
+<footer><button id="reset">Reset view</button><button id="turn">Rotate 90°</button> Drag to orbit the datapath. Scroll to zoom.</footer>
+<script>
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
+const blue='#66c5ff',mint='#4ae1bb',gold='#ffc170',violet='#c1a0ff';
+let az,el,zoom,scale;
+function home(){az=.205;el=.79;zoom=1;draw()}
+function p([x,y,z=0]){
+  const u=x*Math.cos(az)-y*Math.sin(az),v=x*Math.sin(az)+y*Math.cos(az);
+  return [900+u*scale,540+(v*Math.sin(el)-z*Math.cos(el))*scale];
+}
+function poly(points,fill,stroke,width=1){
+  c.beginPath(); points.forEach(q=>c.lineTo(...p(q)));
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+}
+function label(t,x,y,size,color,align='left',font='Segoe UI',weight=600){
+  c.fillStyle=color;c.textAlign=align;c.font=weight+' '+size+'px "'+font+'",sans-serif';c.fillText(t,x,y)
+}
+function box(x,y,w,d,h,top,edge,bottom=0){
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*w/2,y+b*d/2]);
+  const face=corners.map(q=>[...q,h]),base=corners.map(q=>[...q,bottom]);
+  for(let i=0;i<4;i++){
+    let j=(i+1)%4;
+    if(p(face[j])[0]<p(face[i])[0])
+      poly([base[i],base[j],face[j],face[i]],i%2?'#102033':'#1b3449','#36536c',1.5)
+  }
+  poly(face,top,edge,2)
+}
+// Positions describe logical groups, not physical placement.
+const blocks=[
+  [-660,0,147,122,54,'PC','32 BIT',blue],
+  [-411,0,240,180,67,'Instr. ROM','1024 × 32',blue],
+  [-112,0,234,180,76,'Registers','32 × 32',mint],
+  [-110,-239,222,115,46,'Decode','CONTROL',gold],
+  [-110,236,222,112,46,'Immediate','I / S / B',mint],
+  [238,0,190,165,81,'ALU','32 BIT',mint],
+  [535,0,243,180,67,'Data RAM','1024 × 32',blue],
+  [238,-239,214,115,46,'Next PC','+4 / BEQ',gold],
+  [534,236,243,112,48,'Writeback','ALU / LW',violet]
+];
+function chip([x,y,w,d,h,name,sub,col]){
+  box(x,y,w+14,d+14,8,'#0d1a29','#3c576c');
+  for(let k=-1;k<=1;k+=2){
+    for(let a=-w/2+14;a<w/2-4;a+=16)
+      box(x+a,y+k*(d/2+9),6,16,10,'#8297aa','#9caec0',4);
+    for(let b=-d/2+13;b<d/2-5;b+=16)
+      box(x+k*(w/2+9),y+b,16,6,10,'#8297aa','#9caec0',4)
+  }
+  box(x,y,w,d,h,'#183148',col,8);
+  box(x,y,w-14,d-14,h+4,'#10263c','#34516b',h);
+  const [u,v]=p([x,y,h+5]);
+  c.save();c.translate(u,v);c.scale(scale,scale);
+  label(name,0,-1,29,'#f2f7ff','center');
+  label(sub,0,27,19,col,'center','Consolas');
+  c.restore()
+}
+function route(col,...q){
+  poly(q,null,'#081722',13);poly(q,null,col,5);
+  const [x,y]=p(q.at(-1)),[a,b]=p(q.at(-2)),r=Math.atan2(y-b,x-a);
+  c.save();c.translate(x,y);c.rotate(r);c.fillStyle=col;
+  c.beginPath();c.moveTo(-17,0);c.lineTo(-33,-9);c.lineTo(-33,9);c.fill();c.restore()
+}
+function draw(){
+  const depth=780*Math.abs(Math.sin(az))+366*Math.abs(Math.cos(az));
+  scale=zoom*Math.min(1,386/(depth*Math.sin(el)+35*Math.cos(el)));
+  c.fillStyle='#081322';c.fillRect(0,0,1800,1040);
+  c.save();c.beginPath();c.rect(0,132,1800,812);c.clip();
+  box(0,0,1560,732,0,'#102537','#3e6279',-32);
+  for(let x=-750;x<=750;x+=30)for(let y=-330;y<=330;y+=30){
+    let [a,b]=p([x,y]);c.fillStyle='#295066';c.fillRect(a,b,2,2)
+  }
+  for(const x of [-751,751])for(const y of [-337,337]){
+    let [a,b]=p([x,y]);c.beginPath();c.ellipse(a,b,13,10,0,0,7);
+    c.strokeStyle='#89a3b6';c.lineWidth=4;c.stroke();c.fillStyle='#071424';c.fill()
+  }
+  route(blue,[-660,0],[-530,0]);
+  route(blue,[-411,0],[-229,0]);
+  route(blue,[-411,0],[-411,-239],[-221,-239]);
+  route(blue,[-411,0],[-411,236],[-221,236]);
+  route(mint,[-112,-37],[143,-37]);
+  route(mint,[-112,36],[143,36]);
+  route(mint,[-110,236],[85,236],[85,36],[143,36]);
+  route(mint,[-112,0],[-112,139],[483,139],[483,90]);
+  route(mint,[238,0],[414,0]);
+  route(gold,[-110,-239],[131,-239]);
+  route(gold,[-110,-239],[-110,-90]);
+  route(gold,[238,0],[238,-182]);
+  route(gold,[238,-239],[238,-332],[-660,-332],[-660,-61]);
+  route(violet,[535,0],[577,0],[577,180]);
+  route(violet,[238,0],[238,236],[412,236]);
+  route(violet,[534,236],[534,331],[-277,331],[-277,56],[-229,56]);
+  [...blocks].sort((a,b)=>p(a.slice(0,2))[1]-p(b.slice(0,2))[1]).forEach(chip);
+  c.restore();
+  label('RV32   /   SINGLE CYCLE',60,56,23,blue,'left','Consolas');
+  label('Processor datapath',58,111,48,'#f0f6ff');
+  label('LOGICAL VIEW     /     SELECTED SIGNAL PATHS',1740,85,23,'#aac4d9','right','Consolas');
+  [[blue,'Instruction fetch'],[mint,'Operands & data'],[gold,'Control & next PC'],[violet,'Writeback']].forEach(([col,name],i)=>{
+    let x=76+435*i;c.fillStyle=col;c.fillRect(x,979,45,6);label(name,x+61,990,26,'#d0e0ed')
+  })
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return;
+  az+=e.movementX*.006;el=Math.min(1.52,Math.max(.35,el+e.movementY*.006));draw()
+};
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(1.5,Math.max(.45,zoom*Math.exp(-e.deltaY*.001)));draw()};
+document.querySelector('#reset').onclick=home;
+document.querySelector('#turn').onclick=()=>{az+=Math.PI/2;zoom=1;draw()};
+home()
+</script>
+</html>

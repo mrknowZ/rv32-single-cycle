@@ -2,7 +2,17 @@
 
 A 32-bit Verilog core for studying instruction decode, memory addressing and branch decisions. The core implements **eight RV32I instructions**. A SystemVerilog testbench checks architectural state after each selected clock edge.
 
-[Datapath](rtl/RISC_V_TOP.v) · [Demo program](instructions.mem) · [Self-checking testbench](tb/core_tb.sv) · [Experiment notes](VERIFICATION.md)
+[RTL](rtl/RISC_V_TOP.v) · [Reference diagram](#reference-datapath) · [Demo program](instructions.mem) · [Self-checking testbench](tb/core_tb.sv) · [Experiment notes](VERIFICATION.md)
+
+## 3D datapath
+
+[![Three-dimensional view of the RV32 processor showing instruction fetch, operand paths, control and writeback](docs/datapath-3d.png)](docs/datapath-3d.png)
+
+[Download the interactive 3D view](https://github.com/mrknowZ/rv32-single-cycle/raw/refs/heads/main/docs/datapath-3d.html) and open the saved HTML file in a browser. Drag to rotate, scroll to zoom, or select **Reset view**. The viewer runs offline.
+
+Follow a load through the model. The instruction ROM supplies the register index and immediate bits. The ALU adds the base address and signed offset. Data RAM supplies the word, and the purple writeback path returns it to the register file.
+
+The blocks group functions in [RISC_V_TOP](rtl/RISC_V_TOP.v). Next PC and writeback are combinational logic within the top module. The layout illustrates selected signal paths and does not represent physical chip placement.
 
 ## RTL waveform
 
@@ -46,7 +56,15 @@ The default command runs three self-checking test phases. Use `--trace` for the 
 - Inspect `build/core.vcd` in GTKWave for full event timing or import `build/trace.csv` into a data analysis tool.
 - The [simulation workflow](https://github.com/mrknowZ/rv32-single-cycle/actions/workflows/simulation.yml) runs the regression and generates both views on pushes and pull requests.
 
-## Datapath
+## Reference datapath
+
+![Single-cycle RISC-V reference diagram with instruction decode, ALU, branch control, memory and writeback](docs/reference/datapath.png)
+
+The reference design includes jump and branch controls beyond this core's instruction set. In this implementation, **BEQ** is the only branch. The next PC selects either PC + 4 or PC + the branch displacement. Writeback selects only the ALU result or the loaded word.
+
+Diagram from [jesse-r-s-hines’s RISC-V Graphical Datapath Simulator](https://github.com/jesse-r-s-hines/RISC-V-Graphical-Datapath-Simulator/blob/24e35781faed9cbb13390e4c3da24b6db3153085/assets/datapath.svg). The static rendering hides the simulator's placeholder values. See the [source and license notes](docs/reference/README.md).
+
+## Implemented datapath
 
 ```mermaid
 flowchart LR
