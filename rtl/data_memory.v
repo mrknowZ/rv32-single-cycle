@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 module data_memory(
     input clk,
     input MemWrite,
@@ -10,8 +12,8 @@ module data_memory(
 
     always @(posedge clk) begin
         if (MemWrite)
-            d_mem[address[31:2]] <= write_data;
+            d_mem[address[11:2]] <= write_data;
     end
 
-    assign read_data = (MemRead) ? d_mem[address[31:2]] : 32'b0;
+    assign read_data = (MemRead) ? d_mem[address[11:2]] : 32'b0;
 endmodule

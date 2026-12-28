@@ -1,0 +1,8 @@
+*.vvp
+*.vcd
+*.wdb
+*.jou
+*.log
+.Xil/
+__pycache__/
+build/
