@@ -6,6 +6,44 @@ The three designs share [one execution unit](rtl/rv32_core.sv). The two pipeline
 
 The experiment holds instruction streams, input bytes and memory capacity constant. Two addition workloads isolate register dependencies. Two small image kernels test byte loads, branches and stores. All data is synthetic.
 
+## Estimated core power at 10 MHz
+
+These estimates use [OpenSTA and Nangate45 standard cells](power/README.md) at 1.10 V and 25 °C. They include the core and register file. External memories, routed wires, clock distribution and board power are excluded. The ECP5 results below use a different implementation.
+
+| Workload at 10 MHz | Single-cycle | Interlocked | Forwarding |
+| --- | ---: | ---: | ---: |
+| Dependent additions | 0.352 mW | 0.437 mW | 0.444 mW |
+| Interleaved additions | 0.361 mW | 0.483 mW | 0.491 mW |
+| Frame differences | 0.387 mW | 0.485 mW | 0.529 mW |
+| Three-tap filter | 0.375 mW | 0.466 mW | 0.505 mW |
+| Equal-weight mean | 0.369 mW | 0.468 mW | 0.493 mW |
+
+On the three-tap filter, forwarding raises average core power from **0.466 to 0.505 mW** compared with the interlocked pipeline. It also cuts execution from 1,733 to 900 cycles. The resulting energy per output falls **44%**, from 1.261 to 0.711 nJ. The single-cycle core uses the least energy on all four workloads at this clock.
+
+![Core power and energy per item for all three designs and four workloads](power/comparison.svg)
+
+<details>
+<summary>All 12 power estimates, with internal, switching and leakage components</summary>
+
+Power columns are in mW. An item is one increment, pixel pair or filter output. Totals use unrounded values. [Download CSV](power/results.csv)
+
+| Workload | Core | Internal | Switching | Leakage | Total | nJ/item |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dependent adds | Single-cycle | 0.0764 | 0.0037 | 0.2716 | 0.3517 | 0.0396 |
+| Dependent adds | Interlocked | 0.1069 | 0.0064 | 0.3236 | 0.4368 | 0.1379 |
+| Dependent adds | Forwarding | 0.1096 | 0.0048 | 0.3300 | 0.4443 | 0.0514 |
+| Interleaved adds | Single-cycle | 0.0818 | 0.0075 | 0.2720 | 0.3613 | 0.0406 |
+| Interleaved adds | Interlocked | 0.1452 | 0.0156 | 0.3223 | 0.4832 | 0.0559 |
+| Interleaved adds | Forwarding | 0.1445 | 0.0159 | 0.3308 | 0.4911 | 0.0568 |
+| Frame differences | Single-cycle | 0.0929 | 0.0215 | 0.2729 | 0.3874 | 0.2917 |
+| Frame differences | Interlocked | 0.1425 | 0.0201 | 0.3224 | 0.4849 | 0.8517 |
+| Frame differences | Forwarding | 0.1708 | 0.0293 | 0.3293 | 0.5294 | 0.6154 |
+| Three-tap filter | Single-cycle | 0.0855 | 0.0157 | 0.2740 | 0.3752 | 0.4139 |
+| Three-tap filter | Interlocked | 0.1277 | 0.0145 | 0.3235 | 0.4656 | 1.2609 |
+| Three-tap filter | Forwarding | 0.1515 | 0.0235 | 0.3302 | 0.5053 | 0.7105 |
+
+</details>
+
 ## FPGA results
 
 | Metric | Single-cycle | Interlocked pipeline | Forwarding pipeline |
@@ -15,7 +53,7 @@ The experiment holds instruction streams, input bytes and memory capacity consta
 | LUT4 count before packing | 5,627 | 3,453 | 3,535 |
 | Flip-flops | 1,127 | 1,420 | 1,420 |
 | 18 kbit RAM blocks | 1 | 2 | 2 |
-| Power (W) | Unmeasured | Unmeasured | Unmeasured |
+| FPGA power | Unmeasured | Unmeasured | Unmeasured |
 
 Clock estimates come from the median of three routed placements per variant on an ECP5-25F, speed grade 6. All use a 40 MHz constraint. The single-cycle configuration misses this target. The two pipelines meet it. I/O pins are unconstrained, so these estimates cover internal clocked paths. No board was programmed.
 
@@ -63,4 +101,4 @@ python research/fpga/route.py --jobs 3
 python research/fpga/summarize.py
 ```
 
-See the [memory interface and hazard rules](rtl/README.md), [benchmark inputs and cycle counts](bench/results.csv), [routing setup and power protocol](fpga/README.md), [per-seed route results](fpga/routes.csv) and [throughput calculations](fpga/throughput.csv). The switching traces stay in the ignored build directory. A calibrated power model or rail measurements are still required for a power comparison.
+See the [memory interface and hazard rules](rtl/README.md), [benchmark inputs and cycle counts](bench/results.csv), [routing setup and power protocol](fpga/README.md), [per-seed route results](fpga/routes.csv) and [throughput calculations](fpga/throughput.csv). The switching traces stay in the ignored build directory. For the separate standard-cell power experiment, follow the [OpenSTA setup](power/README.md).

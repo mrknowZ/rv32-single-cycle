@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 604" width="1120" height="604" font-family="Arial,sans-serif" fill="#172840">
+<title>Estimated core power and energy at 10 MHz in Nangate45</title>
+<rect width="1120" height="604" fill="#ffffff"/>
+<text x="24" y="36" font-size="25" font-weight="700" text-anchor="start">Core estimates at 10 MHz</text>
+<text x="24" y="62" font-size="16" font-weight="400" text-anchor="start">Nangate45   /   1.10 V   /   25 °C   /   pre-layout</text>
+<rect x="580" y="29" width="19.000" height="15" fill="#29589c"/>
+<text x="608" y="43" font-size="17" font-weight="600" text-anchor="start">Single-cycle</text>
+<rect x="753" y="29" width="19.000" height="15" fill="#b35212"/>
+<text x="781" y="43" font-size="17" font-weight="600" text-anchor="start">Interlocked</text>
+<rect x="926" y="29" width="19.000" height="15" fill="#007666"/>
+<text x="954" y="43" font-size="17" font-weight="600" text-anchor="start">Forwarding</text>
+<text x="24" y="191" font-size="18" font-weight="600" text-anchor="start">Dependent adds</text>
+<text x="24" y="215" font-size="15" font-weight="400" text-anchor="start">Item = increment</text>
+<text x="24" y="302" font-size="18" font-weight="600" text-anchor="start">Interleaved adds</text>
+<text x="24" y="326" font-size="15" font-weight="400" text-anchor="start">Item = increment</text>
+<text x="24" y="413" font-size="18" font-weight="600" text-anchor="start">Frame difference</text>
+<text x="24" y="437" font-size="15" font-weight="400" text-anchor="start">Item = pixel pair</text>
+<text x="24" y="524" font-size="18" font-weight="600" text-anchor="start">Three-tap filter</text>
+<text x="24" y="548" font-size="15" font-weight="400" text-anchor="start">Item = output sample</text>
+<text x="219" y="100" font-size="20" font-weight="700" text-anchor="start">Average power (mW)</text>
+<text x="219" y="131" font-size="15" font-weight="400" text-anchor="middle">0.00</text>
+<path d="M219 142V576" stroke="#d4dce5"/>
+<text x="309" y="131" font-size="15" font-weight="400" text-anchor="middle">0.15</text>
+<path d="M309 142V576" stroke="#d4dce5"/>
+<text x="399" y="131" font-size="15" font-weight="400" text-anchor="middle">0.30</text>
+<path d="M399 142V576" stroke="#d4dce5"/>
+<text x="489" y="131" font-size="15" font-weight="400" text-anchor="middle">0.45</text>
+<path d="M489 142V576" stroke="#d4dce5"/>
+<text x="579" y="131" font-size="15" font-weight="400" text-anchor="middle">0.60</text>
+<path d="M579 142V576" stroke="#d4dce5"/>
+<rect x="219" y="162" width="211.022" height="15" fill="#29589c"/>
+<text x="438.02222" y="175" font-size="16" font-weight="400" text-anchor="start">0.352</text>
+<rect x="219" y="187" width="262.102" height="15" fill="#b35212"/>
+<text x="489.10202000000004" y="200" font-size="16" font-weight="400" text-anchor="start">0.437</text>
+<rect x="219" y="212" width="266.602" height="15" fill="#007666"/>
+<text x="493.60172000000006" y="225" font-size="16" font-weight="400" text-anchor="start">0.444</text>
+<rect x="219" y="273" width="216.776" height="15" fill="#29589c"/>
+<text x="443.77592000000004" y="286" font-size="16" font-weight="400" text-anchor="start">0.361</text>
+<rect x="219" y="298" width="289.918" height="15" fill="#b35212"/>
+<text x="516.9180200000001" y="311" font-size="16" font-weight="400" text-anchor="start">0.483</text>
+<rect x="219" y="323" width="294.674" height="15" fill="#007666"/>
+<text x="521.6735000000001" y="336" font-size="16" font-weight="400" text-anchor="start">0.491</text>
+<rect x="219" y="384" width="232.411" height="15" fill="#29589c"/>
+<text x="459.41102" y="397" font-size="16" font-weight="400" text-anchor="start">0.387</text>
+<rect x="219" y="409" width="290.963" height="15" fill="#b35212"/>
+<text x="517.9630999999999" y="422" font-size="16" font-weight="400" text-anchor="start">0.485</text>
+<rect x="219" y="434" width="317.626" height="15" fill="#007666"/>
+<text x="544.62602" y="447" font-size="16" font-weight="400" text-anchor="start">0.529</text>
+<rect x="219" y="495" width="225.132" height="15" fill="#29589c"/>
+<text x="452.13176" y="508" font-size="16" font-weight="400" text-anchor="start">0.375</text>
+<rect x="219" y="520" width="279.388" height="15" fill="#b35212"/>
+<text x="506.38766000000004" y="533" font-size="16" font-weight="400" text-anchor="start">0.466</text>
+<rect x="219" y="545" width="303.154" height="15" fill="#007666"/>
+<text x="530.1539" y="558" font-size="16" font-weight="400" text-anchor="start">0.505</text>
+<text x="678" y="100" font-size="20" font-weight="700" text-anchor="start">Energy per item (nJ)</text>
+<text x="678" y="131" font-size="15" font-weight="400" text-anchor="middle">0.00</text>
+<path d="M678 142V576" stroke="#d4dce5"/>
+<text x="768" y="131" font-size="15" font-weight="400" text-anchor="middle">0.35</text>
+<path d="M768 142V576" stroke="#d4dce5"/>
+<text x="858" y="131" font-size="15" font-weight="400" text-anchor="middle">0.70</text>
+<path d="M858 142V576" stroke="#d4dce5"/>
+<text x="948" y="131" font-size="15" font-weight="400" text-anchor="middle">1.05</text>
+<path d="M948 142V576" stroke="#d4dce5"/>
+<text x="1038" y="131" font-size="15" font-weight="400" text-anchor="middle">1.40</text>
+<path d="M1038 142V576" stroke="#d4dce5"/>
+<rect x="678" y="162" width="10.174" height="15" fill="#29589c"/>
+<text x="696.1743714285715" y="175" font-size="16" font-weight="400" text-anchor="start">0.040</text>
+<rect x="678" y="187" width="35.454" height="15" fill="#b35212"/>
+<text x="721.4540857142857" y="200" font-size="16" font-weight="400" text-anchor="start">0.138</text>
+<rect x="678" y="212" width="13.211" height="15" fill="#007666"/>
+<text x="699.2109714285714" y="225" font-size="16" font-weight="400" text-anchor="start">0.051</text>
+<rect x="678" y="273" width="10.452" height="15" fill="#29589c"/>
+<text x="696.4515714285715" y="286" font-size="16" font-weight="400" text-anchor="start">0.041</text>
+<rect x="678" y="298" width="14.367" height="15" fill="#b35212"/>
+<text x="700.3665714285714" y="311" font-size="16" font-weight="400" text-anchor="start">0.056</text>
+<rect x="678" y="323" width="14.602" height="15" fill="#007666"/>
+<text x="700.6021142857143" y="336" font-size="16" font-weight="400" text-anchor="start">0.057</text>
+<rect x="678" y="384" width="75.015" height="15" fill="#29589c"/>
+<text x="761.0147428571429" y="397" font-size="16" font-weight="400" text-anchor="start">0.292</text>
+<rect x="678" y="409" width="219.002" height="15" fill="#b35212"/>
+<text x="905.0016285714286" y="422" font-size="16" font-weight="400" text-anchor="start">0.852</text>
+<rect x="678" y="434" width="158.246" height="15" fill="#007666"/>
+<text x="844.2457142857143" y="447" font-size="16" font-weight="400" text-anchor="start">0.615</text>
+<rect x="678" y="495" width="106.435" height="15" fill="#29589c"/>
+<text x="792.4350285714286" y="508" font-size="16" font-weight="400" text-anchor="start">0.414</text>
+<rect x="678" y="520" width="324.227" height="15" fill="#b35212"/>
+<text x="1010.2268" y="533" font-size="16" font-weight="400" text-anchor="start">1.261</text>
+<rect x="678" y="545" width="182.704" height="15" fill="#007666"/>
+<text x="868.7043714285714" y="558" font-size="16" font-weight="400" text-anchor="start">0.711</text>
+</svg>
