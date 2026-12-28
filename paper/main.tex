@@ -1,0 +1,269 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,amsmath,booktabs,url,cite}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\urlstyle{same}
+\hyphenation{inter-locked micro-architecture}
+\begin{document}
+\title{When Does Operand Forwarding Pay Off in a\\Five-Stage RV32I Core?}
+\author{\IEEEauthorblockN{Ali Sher Haidari}
+\IEEEauthorblockA{University of Engineering and Technology Taxila, Taxila, Pakistan\\
+alisherhaidari@outlook.com\\\textit{Author preprint}}}
+\maketitle
+
+\begin{abstract}
+A bypass path can remove pipeline stalls and still increase execution time if it lowers the achievable clock frequency. We quantify this tradeoff by reordering 128 increments without changing the instruction multiset, the output, or the hardware. Two schedules at each of 65 dependency counts give 390 register-transfer-level simulations across three RV32I configurations. The interlocked and forwarding pipelines require $148+2k$ and 148 cycles, respectively, for $k$ adjacent dependent pairs in this experiment. Using median post-route clock estimates on a Lattice ECP5, forwarding first reduces projected execution time at 13 pairs. The threshold varies from 10 to 15 across the observed clock combinations. In a separate pre-layout Nangate45 experiment at 10 MHz, estimated energy per increment first favors forwarding at two pairs, with a margin below 1\%. A three-tap image filter illustrates the distinction between power and energy. Forwarding raises estimated core power by 8.5\% but reduces energy per output by 43.6\% relative to interlocking alone. These thresholds depend on the instruction schedules, implementation and timing assumptions.
+\end{abstract}
+\begin{IEEEkeywords}
+RISC-V, data hazards, operand forwarding, soft processors, switching activity
+\end{IEEEkeywords}
+
+\section{Introduction}
+Two programs each execute 128 increments. One updates a single accumulator. The other distributes the increments over eight registers. With an interlocked five-stage pipeline the first program takes 404 cycles and the second takes 148, including initialization and final stores. Adding forwarding brings both to 148 cycles. The question for a processor designer is how far a workload can move toward the second schedule before the bypass network costs more time than it saves.
+
+The two examples leave a confound. They change both the frequency of dependencies and the values left in the register file. We therefore construct a second experiment in which only the order of the increments changes. Each schedule updates the same eight registers the same number of times. We count the cycles lost to each dependency, derive a break-even condition from the two routed clocks, and check how the answer changes across placements.
+
+We also ask whether a designer minimizing energy would make the same choice. We analyze switching activity on standard-cell netlists at a common frequency. This experiment answers a separate question from FPGA timing. Combining the power of one target with the clock of the other would give an energy estimate for a machine we did not build.
+
+\section{Prior Work}
+Yiannacouras, Steffan, and Rose explored forwarding on neither, one, or both source operands of FPGA soft processors \cite{spree}. Their exploration already showed that benchmark choice can affect which design wins. Kavvadias and Nikolaidis studied scalable register bypassing and reported both cycle and clock effects for ByoRISC \cite{byo}. These studies establish the underlying tradeoff.
+
+The RISC-V ecosystem also provides examples of the mechanisms compared here. Ripes exposes single-cycle and five-stage configurations with different hazard strategies \cite{ripes,registry}. VexRiscv supplies independently selectable bypass sources \cite{vex}. Miyazaki \emph{et al.} optimized the fetch, arithmetic and memory paths of RVCoreP and evaluated the processor on an Artix-7 board \cite{rvcorep}. Darvishi compared pipeline timing on FPGA and ASIC implementations and separated contributions to delay \cite{darvishi}.
+
+Our contribution is a reproducible, bounded comparison. We isolate adjacent dependencies within a fixed instruction multiset, test two ways of distributing them, and report how the first winning count depends on the choice of routed clock. The standard-cell experiment uses the same schedules to examine energy. We make no claim of a new bypass circuit or of a technology-independent threshold.
+
+\section{Processor and Verification}
+\subsection{Configurations}
+A single SystemVerilog parameter selects single-cycle execution (S), a five-stage pipeline with interlocks (I), or a five-stage pipeline with interlocks and forwarding (F). The configurations share decode and execution logic for the 40 base RV32I instructions \cite{spec}. The core has separate instruction and data ports, a 32-entry integer register file and little-endian byte strobes. Reads complete within a cycle. A high reset at a rising edge clears the program counter, register file and valid bits.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/paths.pdf}
+\caption{Selected paths in the two pipelines. Both have write-through from writeback to decode and resolve control transfers in execute. Dashed paths feed the execute operands only in F. The MEM path excludes loads.}
+\label{paths}
+\end{figure}
+
+S completes each nontrapping instruction in one cycle. In both pipelines, decode can read a register written on the same edge by writeback (WB). An interlock holds the fetch address and decode register and inserts a bubble into execute (EX). A taken branch or jump resolved in EX discards both younger instructions, including any apparent dependency in the discarded path.
+
+In I, decode waits while a source has a pending producer in EX or memory (MEM). In F, the most recent eligible MEM result takes precedence over WB for each operand, including store data and branch operands (Fig.~\ref{paths}). A load first supplies data through WB. Its immediate consumer therefore stalls once. Writes to register zero never cause a stall.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/timing.pdf}
+\caption{Two adjacent increments of the same register, A then B. F, D, X, M and W denote fetch through writeback. In pipeline I, B waits in decode for two extra cycles. Pipeline F supplies A's result to B in cycle 4.}
+\label{timing}
+\end{figure}
+
+\subsection{Checks and exceptions}
+A Python interpreter executes symbolic instructions while the RTL receives their binary encodings. The testbench compares each retired program counter, instruction, destination and result. It compares ordered store bytes separately because a pipelined store reaches memory one cycle before retirement. A fault suppresses younger instructions, reports the faulting PC and cause, and halts the core until reset. ECALL and EBREAK terminate through this interface. FENCE completes in order because the memory interface has no outstanding requests.
+
+Each configuration passed 16 programs with 637 retirements, 230 written bytes and 16 terminal traps. These include a seeded sequence of 500 mixed instructions. Additional checks cover reset during a pending store, eleven illegal encodings and eight cycles of quiescence after a trap. This regression provides directed coverage of the base instructions. It does not certify ISA compliance or test a privileged execution environment.
+
+\section{Experimental Method}
+\subsection{A schedule with a known stall count}
+Each program initializes registers x1 through x8, performs 128 increments and stores the eight results in order. All 144 instructions retire. The terminating breakpoint is outside the measurement window. Each counter finishes at 16.
+
+The increment stream consists of 16 groups of eight. Even groups use x1--x4 and odd groups use x5--x8. Denote a group's four registers by A through D. Each letter in Table~\ref{patterns} represents one \texttt{addi} that increments that register in place. Each pattern contains exactly two copies of each letter. Repeated uses are either adjacent or at least three instructions apart. Alternating register banks prevents dependencies between successive groups.
+
+\begin{table}[t]
+\caption{Schedules within one group of eight increments}
+\label{patterns}
+\centering
+\begin{tabular}{ccc}
+\toprule
+Adjacent pairs & Register order & Extra cycles in I\\
+\midrule
+0 & \texttt{ABCDABCD} & 0\\
+1 & \texttt{AABCDBCD} & 2\\
+2 & \texttt{AABCDDBC} & 4\\
+3 & \texttt{AABBDCCD} & 6\\
+4 & \texttt{AABBCCDD} & 8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For every integer $k$ from 0 through 64, the packed schedule fills earlier groups with up to four pairs each. The spread schedule assigns group $g$, numbered from zero, the count
+\begin{equation}
+p_g=\lfloor (g+1)k/16\rfloor-\lfloor gk/16\rfloor .
+\end{equation}
+Both schedules sum to $k$. They coincide at the endpoints. Thus 65 counts, two orderings and three configurations give 390 runs, including repeated endpoint cases.
+
+Each adjacent pair forces two stalls in I and none in F (Fig.~\ref{timing}). Pipeline fill costs four cycles. No branch enters the measured stream, and neither the initialization nor the final stores introduce a stall. The predicted cycle counts are
+\begin{equation}
+C_S=144,\qquad C_I=148+2k,\qquad C_F=148.
+\label{cycles}
+\end{equation}
+The testbench checks each run against the expected memory image and compares the pipelines' retirement streams with S. It also checks that every extra cycle comes from fill, a stall or a redirect.
+
+\subsection{Additional workloads}
+The serial chain and eight-way interleaving examples use the same operation counts as the sweep. The chain concentrates all 128 increments in x1, outside the paired schedule family. Two byte-oriented kernels introduce loads, stores and branches. The first sums absolute differences (SAD) across two synthetic $8\times8$ image blocks. For indices $i=0,\ldots,63$, the pixels are $(37i+11)\bmod 256$ and $(13i+83)\bmod 256$. Their SAD is 5312.
+
+The filter processes 66 bytes $x_i=(i^2+29i+3)\bmod256$. Its 64 outputs are $\lfloor(x_i+2x_{i+1}+x_{i+2}+2)/4\rfloor$. The harness compares every byte of the 1 KiB data bank with a software reference. The FPGA wrapper runs beside the bare core in RTL simulation. Its 512 loading edges precede the first counted cycle.
+
+\subsection{FPGA implementation and time model}
+Yosys 0.72 and nextpnr-ecp5 0.11.1 synthesize and route the same wrapper for an LFE5U-25F, speed grade 6, CABGA381 package \cite{yosys,nextpnr}. Runtime loading prevents the synthesis tool from specializing the memories to a program. Each bank contains 256 words. Higher address bits alias in this wrapper. All benchmarks stay within its address ranges.
+
+We target 40 MHz and use seeds 1, 2 and 3 for each variant. The flow retains completed routes even when they miss the target. We use the final internal clock estimate $f_v$ for variant $v$, with projected execution time $T_v=C_v/f_v$. I/O pins are unconstrained. These estimates describe internal paths on the selected device, with no board-level timing validation.
+
+For any fixed program, F is faster than I when $C_I/C_F>f_I/f_F$. Substituting (\ref{cycles}) yields the strict inequality
+\begin{equation}
+ k>74\left(\frac{f_I}{f_F}-1\right).
+\label{threshold}
+\end{equation}
+An exact tie does not count as a win. We use the ratio of the two median frequencies for the central comparison. We also evaluate all nine pairings of the observed I and F frequencies. These are a sensitivity check using six routes, not nine independent experiments.
+
+\subsection{Standard-cell energy model}
+A separate flow maps only the core and integer registers to the Nangate45 typical library at 1.10 V and $25\,^{\circ}$C \cite{lib}. Icarus Verilog 13.0 simulates functional models of the mapped cells at 10 MHz. The simulation initializes otherwise unspecified flip-flop payloads to zero before reset. This setting adds no hardware. After four reset cycles, the testbench records the active interval through the last retirement. It shifts timestamps so that reset time does not dilute the average switching rate.
+
+OpenSTA 2.6.2 \cite{sta} reads the pin activity from the value change dump, with an ideal clock, 50 ps input transitions and zero external output load. The four original workloads exercise all three cores. For the two pipelines we additionally test both orderings at $k=0,\ldots,16$ and $k=32,48,64$. These 80 runs sample the low-count region densely and the remainder sparsely. All 92 mapped runs matched the expected cycle and retirement counts and final memory. The power reports left no unannotated pins. Annotation alone does not validate a cell model.
+
+For a run with $N$ useful items we compute
+\begin{equation}
+ E_{\rm item}=\frac{(P_{\rm int}+P_{\rm sw}+P_{\rm leak})C}{10N},
+\end{equation}
+where the three powers are in mW, the frequency is in MHz and energy is in nJ. The item is an increment, a pixel pair or a filter output. All runs include initialization and stores. Instruction memory, data memory, clock-tree buffers, external loads and routed wire capacitance are outside this model.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/crossover.pdf}
+\caption{Savings of F relative to I, computed as $100(1-F/I)$ for each metric. Positive values favor forwarding. (a) The shaded band spans all observed clock pairings. Both schedules give the same cycle counts. (b) OpenSTA estimates for the two orderings nearly coincide. The two panels use different implementation targets and show the low-count region of each experiment.}
+\label{cross}
+\end{figure*}
+
+\section{Results}
+\subsection{Routing and the first timing crossover}
+Table~\ref{routes} shows why clock choice matters. F uses 82 more LUT4s than I and the median routed clock falls from 62.81 to 53.87 MHz. Both meet 40 MHz on every seed. S misses the constraint in all three placements. Its higher LUT count partly reflects the memory mapping. Yosys uses distributed RAM for the data bank of S and block RAM for both banks of I and F. The table counts the entire wrapper, so the LUT difference cannot be attributed to the processor logic alone.
+
+\begin{table}[t]
+\caption{ECP5 wrapper resources and routed clock estimates}
+\label{routes}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Metric & S & I & F\\
+\midrule
+LUT4s before packing & 5627 & 3453 & 3535\\
+Packed combinational cells & 5663 & 3493 & 3575\\
+Flip-flops & 1127 & 1420 & 1420\\
+18 kbit RAM blocks & 1 & 2 & 2\\
+\midrule
+Seed 1 (MHz) & 30.06 & 62.81 & 53.87\\
+Seed 2 (MHz) & 28.57 & 64.06 & 53.27\\
+Seed 3 (MHz) & 28.90 & 61.76 & 54.96\\
+Median (MHz) & 28.90 & 62.81 & 53.87\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 390 RTL runs satisfy (\ref{cycles}). With the median clocks, (\ref{threshold}) gives $k>12.275$. At 12 pairs, I takes 172 cycles, or 2.738~$\mu$s, compared with 2.747~$\mu$s for F. At 13 pairs, I takes 174 cycles, or 2.770~$\mu$s, while F still takes 148 cycles. Figure~\ref{cross}(a) shows that this small difference is sensitive to placement. The first winning count ranges from 10 to 15. Through nine pairs I wins for every observed pairing. Starting at 15, F wins for every pairing.
+
+A common 40 MHz clock gives a different answer. At that constraint I and F tie at zero pairs, and F saves 50 ns per adjacent pair thereafter. S cannot take part in this comparison at 40 MHz. At the same feasible clock for all three, S uses the fewest cycles throughout the sweep.
+
+\subsection{Energy sensitivity}
+At zero pairs both pipelines execute 148 cycles. Their estimated powers are 0.489 and 0.497 mW for I and F, respectively. F spends 1.57\% more energy per increment. At one pair that penalty falls below 0.4\%. At two pairs the sign reverses, with savings of 0.78\% for packed and 0.83\% for spread order. Figure~\ref{cross}(b) shows this narrow margin. The energy difference is clearer at 16 pairs, where F saves about 14.9\% in both schedules.
+
+At 64 pairs I consumes 0.0968 nJ per increment and F consumes 0.0543 nJ. Across the sampled counts the largest absolute difference between the two orderings' percentage savings is about 0.41 percentage points, at 48 pairs. Equal cycles do not imply equal switching activity.
+
+Leakage explains why the low-count threshold deserves caution. At zero pairs, internal plus switching power totals 0.1666 mW in I and 0.1659 mW in F. Estimated leakage is 0.3223 and 0.3307 mW, respectively. Removing leakage from the arithmetic would reverse the ranking at zero pairs. Small changes to cell selection, temperature or wire loads could move the modeled energy crossover.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/workloads.pdf}
+\caption{The same four kernels evaluated by (a) RTL cycle counts, (b) projected execution time at each median ECP5 clock and (c) Nangate45 core energy at a common 10 MHz. Interl.\ denotes interleaved additions. Compare energy within each workload because the useful item changes.}
+\label{work}
+\end{figure*}
+
+\subsection{Image kernels and dependency controls}
+Table~\ref{kernels} gives the complete per-kernel comparison. For the serial chain, forwarding removes 256 stall cycles. The interleaved case has no stalls to remove. The projected rate for I then reaches 54.32 million increments/s, compared with 46.59 million for F. Neither example alone predicts the result of the image kernels.
+
+\begin{table}[t]
+\caption{Cycle, throughput and core power results}
+\label{kernels}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{llrrrrr}
+\toprule
+Kernel & Core & Cycles & Stalls & M items/s & mW & nJ/item\\
+\midrule
+Chain & S &144&0&25.69&0.352&0.040\\
+& I &404&256&19.90&0.437&0.138\\
+& F &148&0&46.59&0.444&0.051\\
+\midrule
+Interleaved & S &144&0&25.69&0.361&0.041\\
+& I &148&0&54.32&0.483&0.056\\
+& F &148&0&46.59&0.491&0.057\\
+\midrule
+SAD & S &482&0&3.84&0.387&0.292\\
+& I &1124&444&3.58&0.485&0.852\\
+& F &744&64&4.63&0.529&0.615\\
+\midrule
+Filter & S &706&0&2.62&0.375&0.414\\
+& I &1733&897&2.32&0.466&1.261\\
+& F &900&64&3.83&0.505&0.711\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\parbox{.97\columnwidth}{\footnotesize Rates use ECP5 clock estimates. The last two columns use Nangate45 at 10 MHz. Stall counts exclude fill and control redirects.}
+\end{table}
+
+For SAD, both pipelines incur 97 redirects. The 482 retirements, four fill cycles, 194 redirect cycles and 64 remaining data stalls account for all 744 cycles in F. I loses 380 more cycles to dependencies. For the filter, 706 retirements, four fill cycles, 126 redirect cycles and 64 data stalls give 900 cycles in F. The same kernel takes 1733 cycles in I.
+
+The filter exposes three different rankings (Fig.~\ref{work}). S takes the fewest cycles. F has the shortest projected FPGA runtime at 16.71~$\mu$s, against 24.43~$\mu$s for S and 27.59~$\mu$s for I. In the fixed-frequency standard-cell model, S uses the least energy. F draws 8.5\% more average power than I but runs for 48.1\% fewer cycles. Their product gives a 43.6\% reduction in energy per output.
+
+\subsection{How many cycles must forwarding save?}
+For the image kernels, counting adjacent increments no longer predicts execution time. We can still ask how many cycles I must lose for F to recover its lower clock frequency. With $C_F$ fixed, the minimum integer saving that gives F a strict advantage is
+\begin{equation}
+ d_{\min}=\left\lfloor C_F(f_I/f_F-1)\right\rfloor+1 .
+\end{equation}
+For the median clocks, each 100 cycles in F requires just over 16 additional cycles in I to break even. The filter clears this threshold by 683 cycles. The interleaved stream falls short by 25.
+
+\begin{table}[h]
+\caption{Cycles saved and projected speedup of F over I}
+\label{margin}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{Cycles} & \multicolumn{3}{c}{Speedup $T_I/T_F$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Kernel & $d_{\min}$ & $C_I-C_F$ & Low & Central & High\\
+\midrule
+Chain &25&256&2.27&2.34&2.43\\
+Interleaved &25&0&0.83&0.86&0.89\\
+SAD &124&380&1.26&1.30&1.34\\
+Filter &150&833&1.60&1.65&1.71\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{margin} uses median clocks for $d_{\min}$ and central speedup. Low and high are the extrema across all clock pairings. The ordering of I and F survives every pairing for all four kernels. Even with the slowest F and fastest I, the filter runs about $1.60\times$ as fast in F. Conversely, the most favorable pairing for F still gives it only 89\% of the throughput of I on the interleaved stream.
+
+\section{Limitations and Conclusion}
+The 13-pair result applies to the specified instruction order and clock ratio. An instruction at distance two can incur a one-cycle interlock. A load immediately before its consumer still stalls in F. Neither fits the two-cycle rule for adjacent increments. A compiler, a cache miss or a longer memory interface could change the count. The two synthetic image kernels test those design choices only under zero-wait-state reads.
+
+Three placements per variant give a sensitivity range rather than a confidence interval. A target-specific implementation can also change how the memory banks map. No FPGA board was programmed, and the standard-cell analysis has no physical clock tree or delay-dependent glitch model. A comparison on a board would require identical clock, rail and workload conditions and a separate accounting of idle and memory energy.
+
+For these implementations the useful design decision is whether the measured cycle ratio exceeds the available clock ratio. If both pipelines must run at 40 MHz, a single adjacent pair already saves time. If each uses its own median routed clock, the first win moves to 13 pairs. The standard-cell model favors forwarding sooner, but the sub-percent differences near its crossover warrant physical validation.
+
+\section*{Artifact Availability}
+Source, testbenches, all per-run CSV files and plotting scripts are available at \url{https://github.com/mrknowZ/rv32-single-cycle}. The paper directory contains reproduction commands.
+
+\section*{Acknowledgment}
+OpenAI Codex drafted and edited all sections, assisted with literature searches, RTL, tests and experiment scripts, and generated the diagrams and plots from the design and simulation records.
+
+\newpage
+\begin{thebibliography}{10}
+\bibitem{spree} P. Yiannacouras, J. G. Steffan, and J. Rose, ``Exploration and customization of FPGA-based soft processors,'' \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 26, no. 2, pp. 266--277, Feb. 2007, doi: 10.1109/TCAD.2006.887921.
+\bibitem{byo} N. Kavvadias and S. Nikolaidis, ``Scalable register bypassing for FPGA-based processors,'' \emph{Microprocess. Microsyst.}, vol. 33, nos. 7--8, pp. 441--452, 2009, doi: 10.1016/j.micpro.2009.07.002.
+\bibitem{ripes} M. B. Petersen, ``Ripes: A visual computer architecture simulator,'' in \emph{Proc. ACM/IEEE Workshop Comput. Archit. Educ.}, 2021, pp. 1--8, doi: 10.1109/WCAE53984.2021.9707149.
+\bibitem{registry} M. B. Petersen and contributors, ``Ripes processor registry.'' [Online]. Available: \url{https://github.com/mortbopet/Ripes/blob/master/src/processorregistry.cpp}
+\bibitem{vex} SpinalHDL contributors, ``VexRiscv: HazardSimplePlugin.'' [Online]. Available: \url{https://github.com/SpinalHDL/VexRiscv}
+\bibitem{rvcorep} H. Miyazaki, T. Kanamori, M. A. Islam, and K. Kise, ``RVCoreP: An optimized RISC-V soft processor of five-stage pipelining,'' \emph{IEICE Trans. Inf. Syst.}, vol. E103-D, no. 12, pp. 2494--2503, 2020, doi: 10.1587/transinf.2020PAP0015.
+\bibitem{darvishi} M. Darvishi, ``Pipeline-stage--resolved timing characterization of FPGA and ASIC implementations of a RISC-V processor,'' \emph{Eng. Res. Express}, vol. 8, no. 9, Art. no. 095330, 2026, doi: 10.1088/2631-8695/ae660b.
+\bibitem{spec} RISC-V International, ``RV32I base integer instruction set, version 2.1,'' in \emph{The RISC-V Instruction Set Manual, Vol. I: Unprivileged ISA}, Apr. 2024. [Online]. Available: \url{https://docs.riscv.org/reference/isa/v20240411/unpriv/rv32.html}
+\bibitem{yosys} YosysHQ, ``Yosys open synthesis suite.'' [Online]. Available: \url{https://github.com/YosysHQ/yosys}
+\bibitem{nextpnr} YosysHQ, ``nextpnr: A portable FPGA place and route tool.'' [Online]. Available: \url{https://github.com/YosysHQ/nextpnr}
+\bibitem{lib} The OpenROAD Project, ``Nangate45 platform, typical Liberty library,'' OpenROAD-flow-scripts, rev. c5889f0f87da. [Online]. Available: \url{https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts}
+\bibitem{sta} The OpenROAD Project, ``OpenSTA static timing analyzer,'' ver. 2.6.2, rev. 687dcb174683. [Online]. Available: \url{https://github.com/The-OpenROAD-Project/OpenSTA}
+\end{thebibliography}
+\end{document}

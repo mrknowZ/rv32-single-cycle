@@ -28,3 +28,7 @@ jobs:
         run: |
           python3 research/bench/run.py
           git diff --exit-code -- research/bench/results.csv
+      - name: Check the paper's 390 dependency schedules and configurations
+        run: |
+          python3 research/bench/sweep.py
+          git diff --exit-code -- research/bench/sweep.csv

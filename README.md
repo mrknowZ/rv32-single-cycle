@@ -4,6 +4,10 @@ The [SystemVerilog core](research/rtl/rv32_core.sv) runs the same program in thr
 
 [Performance study](research/README.md) | [Core interface](research/rtl/README.md) | [ISA tests](research/tests/README.md) | [Power method](research/power/README.md) | [FPGA setup](research/fpga/README.md)
 
+[**Read the IEEE-format preprint**](paper/main.pdf) · [Reproduce the experiments](paper/README.md) · [Prior work](paper/novelty.md)
+
+In a controlled sequence of 128 increments, forwarding first reduces projected runtime at 13 adjacent dependent pairs using median ECP5 clock estimates. The threshold ranges from 10 to 15 across the observed clock combinations. At a shared 40 MHz, one pair is enough.
+
 ## Estimated core power at 10 MHz
 
 These estimates use [OpenSTA and Nangate45 standard cells](research/power/README.md) at 1.10 V and 25 °C. They include the core and register file. External memories, routed wires, clock distribution and board power are excluded. The ECP5 results below use a different implementation.
